@@ -23,7 +23,7 @@ if errorlevel 1 (
 echo [OK] Device detected!
 echo.
 echo [2/4] Downloading latest production Prithon DPC Release APK...
-powershell -Command "Invoke-WebRequest -Uri 'https://prithon-mdm-backend.onrender.com/download/app-release.apk' -OutFile 'app-release.apk'"
+powershell -Command "Invoke-WebRequest -Uri 'https://alhaj-mdm.onrender.com/download/app-release.apk' -OutFile 'app-release.apk'"
 if not exist "app-release.apk" (
     echo [ERROR] Failed to download APK. Check internet connection.
     pause
@@ -56,6 +56,6 @@ echo ==============================================================
 echo  [SUCCESS] Device is successfully bound to Prithon MDM Cloud!
 echo ==============================================================
 echo You can now manage and lock this phone from your dashboard:
-echo https://prithon-mdm-backend.onrender.com/dashboard
+echo https://alhaj-mdm.onrender.com/dashboard
 echo.
 pause
