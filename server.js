@@ -65,10 +65,10 @@ app.get('/api/app-version', (req, res) => {
     const proto = req.headers['x-forwarded-proto'] || req.protocol;
     const baseOrigin = `${proto}://${req.get('host')}`;
     res.json({
-        versionCode: 3,
-        versionName: "1.2.0",
+        versionCode: 6,
+        versionName: "0.0.6",
         downloadUrl: `${baseOrigin}/download/app-release.apk`,
-        releaseNotes: "Green lock screen, guided permission pop-up wizard, and automatic in-app updates"
+        releaseNotes: "New Crimson Red Urgent Lock Screen with live BharatQR UPI payment, offline recovery, and seamless in-app OTA upgrade"
     });
 });
 
