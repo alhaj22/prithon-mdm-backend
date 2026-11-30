@@ -65,10 +65,10 @@ app.get('/api/app-version', (req, res) => {
     const proto = req.headers['x-forwarded-proto'] || req.protocol;
     const baseOrigin = `${proto}://${req.get('host')}`;
     res.json({
-        versionCode: 7,
-        versionName: "0.0.7",
+        versionCode: 8,
+        versionName: "0.0.8",
         downloadUrl: `${baseOrigin}/download/app-release.apk`,
-        releaseNotes: "Urgent Crimson Red Lock Screen for both Activity and System Overlay with live BharatQR UPI payment"
+        releaseNotes: "Direct pure Compose Red Lock UI with Customer Account & EMI breakdown, dynamic BharatQR payment and offline PIN"
     });
 });
 
