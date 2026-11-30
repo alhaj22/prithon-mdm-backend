@@ -127,17 +127,15 @@ async function persistDeviceToPostgres(dev) {
     try {
         const queryText = `
             INSERT INTO devices (
-                device_id, tenant_id, tenant_code, company_id, company_code, brand, model, battery, android_version,
+                device_id, company_id, company_code, brand, model, battery, android_version,
                 status, online, ip, last_seen, is_device_owner, customer_name, customer_phone,
                 loan_id, emi_amount, due_date, entered_imei, hardware_imei, imei_verified, imei_status, apps,
                 latitude, longitude, location_accuracy, location_updated_at, location_address, is_app_hidden, updated_at
             ) VALUES (
                 $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22,
-                $23, $24, $25, $26, $27, $28, $29, $30, NOW()
+                $23, $24, $25, $26, $27, $28, NOW()
             )
             ON CONFLICT (device_id) DO UPDATE SET
-                tenant_id = EXCLUDED.tenant_id,
-                tenant_code = EXCLUDED.tenant_code,
                 company_id = EXCLUDED.company_id,
                 company_code = EXCLUDED.company_code,
                 brand = EXCLUDED.brand,
@@ -167,39 +165,51 @@ async function persistDeviceToPostgres(dev) {
                 is_app_hidden = COALESCE(EXCLUDED.is_app_hidden, devices.is_app_hidden),
                 updated_at = NOW();
         `;
-        let validTenantId = dev.companyId || dev.tenantId || null;
-        if (validTenantId) {
+        let validCompanyId = dev.companyId || dev.tenantId || null;
+        if (validCompanyId) {
             try {
-                const tCheck = await db.query('SELECT id FROM tenants WHERE id = $1', [validTenantId]);
-                if (tCheck.rows.length === 0) {
-                    validTenantId = null;
+                const cCheck = await db.query('SELECT id FROM companies WHERE id = $1', [validCompanyId]);
+                if (cCheck.rows.length === 0) {
+                    validCompanyId = null;
                 }
             } catch (err) {
-                validTenantId = null;
+                validCompanyId = null;
             }
         }
-        const validCode = dev.companyCode || dev.tenantCode || null;
+        let validCode = dev.companyCode || dev.tenantCode || null;
+        if (validCode) {
+            try {
+                const codeCheck = await db.query('SELECT company_code FROM companies WHERE company_code = $1', [validCode]);
+                if (codeCheck.rows.length === 0) {
+                    validCode = null;
+                }
+            } catch (err) {
+                validCode = null;
+            }
+        }
+
+        // Sanitize emiAmount and dueDate for strict types
+        const cleanEmi = dev.emiAmount && !isNaN(Number(dev.emiAmount)) ? Number(dev.emiAmount) : null;
+        const cleanDueDate = dev.dueDate && typeof dev.dueDate === 'string' && dev.dueDate.trim() ? dev.dueDate.trim() : null;
 
         await db.query(queryText, [
             dev.deviceId,
-            validTenantId,
-            validCode,
-            validTenantId,
+            validCompanyId,
             validCode,
             dev.brand || 'Android',
             dev.model || 'Device',
-            dev.battery || 100,
+            dev.battery !== undefined && dev.battery !== null ? Math.min(100, Math.max(0, dev.battery)) : 100,
             dev.androidVersion || 'Unknown',
             dev.status || 'NORMAL',
             dev.online || false,
             dev.ip || null,
-            dev.lastSeen || new Date().toISOString(),
+            new Date().toISOString(),
             dev.isDeviceOwner || false,
             dev.customerName || null,
             dev.customerPhone || null,
             dev.loanId || null,
-            dev.emiAmount || null,
-            dev.dueDate || null,
+            cleanEmi,
+            cleanDueDate,
             dev.enteredImei || null,
             dev.hardwareImei || null,
             dev.imeiVerified || false,
@@ -208,6 +218,14 @@ async function persistDeviceToPostgres(dev) {
             dev.latitude !== undefined && dev.latitude !== null ? dev.latitude : null,
             dev.longitude !== undefined && dev.longitude !== null ? dev.longitude : null,
             dev.locationAccuracy !== undefined && dev.locationAccuracy !== null ? dev.locationAccuracy : null,
+            dev.locationUpdatedAt || null,
+            dev.locationAddress || null,
+            dev.isAppHidden !== undefined ? !!dev.isAppHidden : false
+        ]);
+    } catch (e) {
+        console.error('[POSTGRESQL] Failed to persist device:', e.message);
+    }
+}
             dev.locationUpdatedAt || null,
             dev.locationAddress || null,
             dev.isAppHidden !== undefined ? !!dev.isAppHidden : false

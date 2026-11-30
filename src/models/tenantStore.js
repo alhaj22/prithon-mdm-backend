@@ -92,24 +92,23 @@ async function createTenant({ shopName, ownerName, userName, email, phone, passw
     if (db.isPostgresConnected()) {
         try {
             // Check if email already exists
-            const check = await db.query('SELECT id FROM tenants WHERE email = $1', [normalizedEmail]);
+            const check = await db.query('SELECT id FROM companies WHERE email = $1', [normalizedEmail]);
             if (check.rows.length > 0) {
                 throw new Error('An account with this email already exists.');
             }
 
             const res = await db.query(`
-                INSERT INTO tenants (
-                    id, shop_name, owner_name, email, phone, tenant_code, password_hash,
-                    credits, company, user_name, city, address, company_name, company_code
+                INSERT INTO companies (
+                    id, shop_name, owner_name, email, phone, company_code, password_hash,
+                    credits, city, address, company_name
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-                RETURNING id, shop_name as "shopName", owner_name as "ownerName", company, company_name as "companyName",
-                          user_name as "userName", email, phone, city, address, tenant_code as "tenantCode",
-                          company_code as "companyCode", credits, created_at as "createdAt"
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                RETURNING id, shop_name as "shopName", owner_name as "ownerName", company_name as "companyName",
+                          company_name as "company", owner_name as "userName", email, phone, city, address,
+                          company_code as "tenantCode", company_code as "companyCode", credits, created_at as "createdAt"
             `, [
                 tenantId, resolvedCompany, resolvedUserName, normalizedEmail, resolvedPhone,
-                companyCode, passwordHash, 20, resolvedCompany, resolvedUserName, resolvedCity,
-                resolvedAddress, resolvedCompany, companyCode
+                companyCode, passwordHash, 20, resolvedCity, resolvedAddress, resolvedCompany
             ]);
 
             const normalized = normalizeTenant(res.rows[0]);
@@ -157,10 +156,11 @@ async function authenticateTenant(email, password) {
     if (db.isPostgresConnected()) {
         try {
             const res = await db.query(`
-                SELECT id, shop_name as "shopName", owner_name as "ownerName", company, company_name as "companyName",
-                       user_name as "userName", email, phone, city, address, tenant_code as "tenantCode",
-                       company_code as "companyCode", password_hash as "passwordHash", credits, created_at as "createdAt"
-                FROM tenants
+                SELECT id, shop_name as "shopName", owner_name as "ownerName", company_name as "companyName",
+                       company_name as "company", owner_name as "userName", email, phone, city, address,
+                       company_code as "tenantCode", company_code as "companyCode", password_hash as "passwordHash",
+                       credits, created_at as "createdAt"
+                FROM companies
                 WHERE email = $1
             `, [normalizedEmail]);
 
@@ -197,10 +197,10 @@ async function findTenantById(tenantId) {
     if (db.isPostgresConnected()) {
         try {
             const res = await db.query(`
-                SELECT id, shop_name as "shopName", owner_name as "ownerName", company, company_name as "companyName",
-                       user_name as "userName", email, phone, city, address, tenant_code as "tenantCode",
-                       company_code as "companyCode", credits, created_at as "createdAt"
-                FROM tenants WHERE id = $1
+                SELECT id, shop_name as "shopName", owner_name as "ownerName", company_name as "companyName",
+                       company_name as "company", owner_name as "userName", email, phone, city, address,
+                       company_code as "tenantCode", company_code as "companyCode", credits, created_at as "createdAt"
+                FROM companies WHERE id = $1
             `, [tenantId]);
             if (res.rows.length > 0) {
                 return normalizeTenant(res.rows[0]);
@@ -220,10 +220,10 @@ async function findTenantByCode(tenantCode) {
     if (db.isPostgresConnected()) {
         try {
             const res = await db.query(`
-                SELECT id, shop_name as "shopName", owner_name as "ownerName", company, company_name as "companyName",
-                       user_name as "userName", email, phone, city, address, tenant_code as "tenantCode",
-                       company_code as "companyCode", credits, created_at as "createdAt"
-                FROM tenants WHERE UPPER(tenant_code) = $1 OR UPPER(company_code) = $1
+                SELECT id, shop_name as "shopName", owner_name as "ownerName", company_name as "companyName",
+                       company_name as "company", owner_name as "userName", email, phone, city, address,
+                       company_code as "tenantCode", company_code as "companyCode", credits, created_at as "createdAt"
+                FROM companies WHERE UPPER(company_code) = $1
             `, [normalized]);
             if (res.rows.length > 0) {
                 return normalizeTenant(res.rows[0]);
