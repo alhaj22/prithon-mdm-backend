@@ -226,14 +226,6 @@ async function persistDeviceToPostgres(dev) {
         console.error('[POSTGRESQL] Failed to persist device:', e.message);
     }
 }
-            dev.locationUpdatedAt || null,
-            dev.locationAddress || null,
-            dev.isAppHidden !== undefined ? !!dev.isAppHidden : false
-        ]);
-    } catch (e) {
-        console.error('[POSTGRESQL] Failed to persist device:', e.message);
-    }
-}
 
 function saveFleetState() {
     try {
